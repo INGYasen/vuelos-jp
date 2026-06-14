@@ -1,0 +1,431 @@
+<!-- Stepper -->
+<div class="card p-4 mb-6">
+  <div class="flex items-center justify-between gap-2 text-xs sm:text-sm font-medium">
+    <div class="flex items-center gap-2 flex-1">
+      <span class="h-7 w-7 rounded-full grid place-items-center"
+        [class.bg-brand-600]="paso() === 'vuelos'"
+        [class.text-white]="paso() === 'vuelos'"
+        [class.bg-emerald-500]="paso() !== 'vuelos'"
+        [class.text-white]="paso() !== 'vuelos'">
+        @if (paso() !== 'vuelos') { ✓ } @else { 1 }
+      </span>
+      <span [class.text-slate-900]="paso() === 'vuelos'" class="text-slate-500">Elegir vuelo</span>
+    </div>
+    <div class="h-px flex-1 bg-slate-200"></div>
+    <div class="flex items-center gap-2 flex-1 justify-center">
+      <span class="h-7 w-7 rounded-full grid place-items-center"
+        [class.bg-brand-600]="paso() === 'pasajeros'"
+        [class.text-white]="paso() === 'pasajeros'"
+        [class.bg-emerald-500]="paso() === 'boleta'"
+        [class.text-white]="paso() === 'boleta'"
+        [class.bg-slate-200]="paso() === 'vuelos'"
+        [class.text-slate-500]="paso() === 'vuelos'">
+        @if (paso() === 'boleta') { ✓ } @else { 2 }
+      </span>
+      <span [class.text-slate-900]="paso() === 'pasajeros'" class="text-slate-500">Pasajeros y equipaje</span>
+    </div>
+    <div class="h-px flex-1 bg-slate-200"></div>
+    <div class="flex items-center gap-2 flex-1 justify-end">
+      <span class="h-7 w-7 rounded-full grid place-items-center"
+        [class.bg-brand-600]="paso() === 'boleta'"
+        [class.text-white]="paso() === 'boleta'"
+        [class.bg-slate-200]="paso() !== 'boleta'"
+        [class.text-slate-500]="paso() !== 'boleta'">3</span>
+      <span [class.text-slate-900]="paso() === 'boleta'" class="text-slate-500">Boleta</span>
+    </div>
+  </div>
+</div>
+
+<!-- PASO 1: LISTADO DE VUELOS -->
+@if (paso() === 'vuelos') {
+  <div class="flex items-end justify-between mb-4 gap-3 flex-wrap">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Vuelos disponibles</h1>
+      <p class="text-sm text-slate-500 mt-0.5">
+        Elige el vuelo para tu viaje. Se muestran datos del backend en vivo.
+      </p>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="text-xs text-slate-500 mr-1">Ordenar por:</span>
+      <button class="btn-secondary text-xs"
+        [class.!bg-brand-600]="orden() === 'numero'"
+        [class.!text-white]="orden() === 'numero'"
+        (click)="cambiarOrden('numero')">Numero</button>
+      <button class="btn-secondary text-xs"
+        [class.!bg-brand-600]="orden() === 'fecha'"
+        [class.!text-white]="orden() === 'fecha'"
+        (click)="cambiarOrden('fecha')">Fecha</button>
+    </div>
+  </div>
+
+  @if (cargandoVuelos()) {
+    <app-spinner label="Cargando vuelos..." />
+  } @else if (vuelos().length === 0) {
+    <div class="card p-12 text-center text-slate-500">
+      No hay vuelos disponibles en este momento.
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      @for (v of vuelos(); track v.id) {
+        <div class="card p-5 flex flex-col hover:shadow-soft transition">
+          <div class="flex items-start justify-between mb-3">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
+                Vuelo
+              </p>
+              <p class="font-mono text-lg font-bold text-slate-900">{{ v.numero }}</p>
+            </div>
+            <span class="badge-blue text-[11px]">
+              S/ {{ v.precio | number:'1.2-2' }}
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2 mb-3">
+            <div class="flex-1">
+              <p class="text-[11px] text-slate-400 uppercase tracking-wider">Origen</p>
+              <p class="font-semibold text-slate-900">{{ v.origen }}</p>
+            </div>
+            <div class="text-slate-300">→</div>
+            <div class="flex-1 text-right">
+              <p class="text-[11px] text-slate-400 uppercase tracking-wider">Destino</p>
+              <p class="font-semibold text-slate-900">{{ v.destino }}</p>
+            </div>
+          </div>
+
+          <div class="text-xs text-slate-600 space-y-1 mb-4">
+            <p><span class="text-slate-400">Sale:</span>
+              {{ v.fecha_salida | date:'medium' }}
+            </p>
+            <p><span class="text-slate-400">Llega:</span>
+              {{ v.fecha_llegada | date:'medium' }}
+            </p>
+            <p class="pt-1">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3 w-3"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                Duracion {{ duracion(v) }}
+              </span>
+            </p>
+          </div>
+
+          <button class="btn-primary mt-auto" (click)="seleccionarVuelo(v)">
+            Reservar este vuelo
+          </button>
+        </div>
+      }
+    </div>
+  }
+}
+
+<!-- PASO 2: PASAJEROS Y EQUIPAJE -->
+@if (paso() === 'pasajeros' && vueloSeleccionado()) {
+  @let vs = vueloSeleccionado()!;
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div class="lg:col-span-2 space-y-4">
+
+      <!-- Tarjeta del vuelo seleccionado -->
+      <div class="card p-5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
+              Vuelo seleccionado
+            </p>
+            <div class="flex items-center gap-2 mt-0.5">
+              <span class="font-mono text-lg font-bold text-slate-900">{{ vs.numero }}</span>
+              <span class="badge-blue">S/ {{ vs.precio | number:'1.2-2' }} por persona</span>
+            </div>
+            <p class="text-sm text-slate-600 mt-1">
+              {{ vs.origen }} → {{ vs.destino }}
+            </p>
+            <p class="text-xs text-slate-500 mt-1">
+              Salida: {{ vs.fecha_salida | date:'medium' }}
+              <span class="ml-2 text-slate-400">&middot; Duracion {{ duracion(vs) }}</span>
+            </p>
+          </div>
+          <button class="btn-ghost text-xs" (click)="volverAVuelos()">
+            Cambiar vuelo
+          </button>
+        </div>
+      </div>
+
+      <!-- Cantidad de pasajeros -->
+      <form [formGroup]="form">
+        <div class="card p-5">
+          <label class="label">Cantidad de pasajeros</label>
+          <div class="flex items-center gap-3">
+            <button type="button" class="btn-secondary !px-3"
+              (click)="form.patchValue({ cantidad: Math.max(1, (form.get('cantidad')?.value ?? 1) - 1) }); cambiarCantidad()">
+              −
+            </button>
+            <input
+              type="number"
+              min="1"
+              max="20"
+              class="input !w-24 text-center"
+              formControlName="cantidad"
+              (change)="cambiarCantidad()"
+            />
+            <button type="button" class="btn-secondary !px-3"
+              (click)="form.patchValue({ cantidad: Math.min(20, (form.get('cantidad')?.value ?? 1) + 1) }); cambiarCantidad()">
+              +
+            </button>
+            <p class="text-xs text-slate-500 ml-2">
+              Se generan {{ pasajerosArray.length }} bloque(s) abajo automaticamente.
+            </p>
+          </div>
+        </div>
+
+        <!-- Bloques de pasajeros -->
+        <div formArrayName="pasajeros" class="space-y-4 mt-4">
+          @for (p of pasajerosArray.controls; track $index; let i = $index) {
+            <div class="card p-5" [formGroupName]="i">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-semibold text-slate-900">
+                  Pasajero #{{ i + 1 }}
+                </h3>
+                <span class="badge-violet">
+                  {{ equipajeArray(i).length }} equipaje(s)
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+                <div>
+                  <label class="label">Nombre completo</label>
+                  <input class="input" formControlName="nombre" placeholder="Ej: Juan Perez" />
+                  @if (p.get('nombre')?.touched && p.get('nombre')?.invalid) {
+                    <p class="error-text">Nombre requerido (mínimo 2 caracteres)</p>
+                  }
+                </div>
+                <div>
+                  <label class="label">Documento</label>
+                  <input class="input" formControlName="documento" placeholder="Ej: 12345678" />
+                  @if (p.get('documento')?.touched && p.get('documento')?.invalid) {
+                    <p class="error-text">Documento requerido</p>
+                  }
+                </div>
+              </div>
+
+              <div class="border-t border-slate-100 pt-4">
+                <div class="flex items-center justify-between mb-2">
+                  <label class="label !mb-0">Equipaje (opcional)</label>
+                  <button
+                    type="button"
+                    class="btn-secondary text-xs !py-1.5"
+                    (click)="agregarEquipaje(i)"
+                    [disabled]="cargandoEquipajes() || equipajes().length === 0"
+                  >
+                    + Agregar equipaje
+                  </button>
+                </div>
+
+                @if (equipajeArray(i).length === 0) {
+                  <p class="text-xs text-slate-400 italic">
+                    Este pasajero aun no tiene equipaje agregado.
+                  </p>
+                } @else {
+                  <div formArrayName="equipaje" class="space-y-2">
+                    @for (eq of equipajeArray(i).controls; track $index; let j = $index) {
+                      <div class="grid grid-cols-12 gap-2 items-start" [formGroupName]="j">
+                        <div class="col-span-6">
+                          <select class="input" formControlName="equipaje">
+                            <option value="">-- Tipo de equipaje --</option>
+                            @for (opt of equipajes(); track opt.id) {
+                              <option [value]="opt.id">
+                                {{ opt.tamano }} (S/ {{ opt.costo }})
+                              </option>
+                            }
+                          </select>
+                        </div>
+                        <div class="col-span-2">
+                          <input
+                            type="number"
+                            min="1"
+                            class="input"
+                            formControlName="cantidad"
+                            placeholder="Cant."
+                          />
+                        </div>
+                        <div class="col-span-3 pt-2 text-sm text-right font-medium">
+                          S/ {{ subtotalEquipaje(i, j) | number:'1.2-2' }}
+                        </div>
+                        <div class="col-span-1 flex justify-end pt-1">
+                          <button
+                            type="button"
+                            class="btn-ghost p-1.5 hover:bg-rose-50 text-rose-600"
+                            (click)="quitarEquipaje(i, j)"
+                            title="Quitar"
+                          >×</button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </form>
+    </div>
+
+    <!-- COTIZACION EN VIVO (lateral) -->
+    <aside class="lg:sticky lg:top-20 self-start">
+      <div class="card overflow-hidden">
+        <div class="bg-gradient-to-br from-brand-600 to-brand-800 text-white p-5">
+          <p class="text-xs uppercase tracking-wider text-brand-100 font-semibold">
+            Cotizacion estimada
+          </p>
+          <p class="text-3xl font-bold mt-1">
+            S/ {{ totalEstimado() | number:'1.2-2' }}
+          </p>
+          <p class="text-xs text-brand-100 mt-1">
+            Calculado en vivo (sin tocar el servidor)
+          </p>
+        </div>
+        <div class="p-5 text-sm space-y-2 text-slate-600">
+          <div class="flex justify-between">
+            <span>Vuelo {{ vs.numero }}</span>
+            <span class="font-medium text-slate-900">
+              S/ {{ vs.precio | number:'1.2-2' }}
+            </span>
+          </div>
+          <div class="flex justify-between">
+            <span>x {{ form.get('cantidad')?.value }} pasajero(s)</span>
+            <span class="font-medium text-slate-900">
+              S/ {{ totalVuelo() | number:'1.2-2' }}
+            </span>
+          </div>
+          <div class="flex justify-between border-t border-slate-100 pt-2">
+            <span>Equipaje extra</span>
+            <span class="font-medium text-slate-900">
+              S/ {{ totalEquipajeExtra() | number:'1.2-2' }}
+            </span>
+          </div>
+        </div>
+        <div class="p-4 border-t border-slate-100 bg-slate-50 space-y-2">
+          <button
+            class="btn-primary w-full"
+            (click)="confirmarReserva()"
+            [disabled]="enviando() || form.invalid"
+          >
+            {{ enviando() ? 'Registrando...' : 'Confirmar reserva' }}
+          </button>
+          <button class="btn-secondary w-full" (click)="volverAVuelos()" [disabled]="enviando()">
+            Volver
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+}
+
+<!-- PASO 3: BOLETA -->
+@if (paso() === 'boleta' && boleta()) {
+  @let b = boleta()!;
+  <div class="max-w-3xl mx-auto">
+    <div class="text-center mb-6">
+      <div class="inline-flex h-14 w-14 rounded-full bg-emerald-100 text-emerald-600 grid place-items-center mb-3">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="h-7 w-7">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <h2 class="text-2xl font-bold text-slate-900">Reserva confirmada</h2>
+      <p class="text-sm text-slate-500 mt-1">
+        Codigo de reserva: <span class="font-mono font-semibold">#{{ b.id }}</span>
+      </p>
+    </div>
+
+    <div class="card overflow-hidden">
+      <div class="bg-slate-900 text-white p-5 flex items-center justify-between">
+        <div>
+          <p class="text-xs uppercase tracking-wider text-slate-400">Vuelo</p>
+          <p class="font-mono text-xl font-bold">{{ b.vuelo.numero }}</p>
+          <p class="text-sm text-slate-300 mt-1">
+            {{ b.vuelo.origen }} → {{ b.vuelo.destino }}
+          </p>
+        </div>
+        <div class="text-right">
+          <p class="text-xs uppercase tracking-wider text-slate-400">Salida</p>
+          <p class="font-semibold">{{ b.vuelo.fecha_salida | date:'medium' }}</p>
+          <p class="text-xs text-slate-400 mt-1">Llegada: {{ b.vuelo.fecha_llegada | date:'short' }}</p>
+        </div>
+      </div>
+
+      <div class="p-5">
+        <h3 class="text-sm font-semibold text-slate-900 mb-3 uppercase tracking-wider">
+          Pasajeros ({{ b.pasajeros.length }})
+        </h3>
+        <div class="space-y-3">
+          @for (p of b.pasajeros; track p.id) {
+            <div class="border border-slate-100 rounded-lg p-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="font-semibold text-slate-900">{{ p.nombre }}</p>
+                  <p class="text-xs text-slate-500">Doc: {{ p.documento }}</p>
+                </div>
+                <span class="badge-violet">{{ p.equipaje.length }} equipaje(s)</span>
+              </div>
+              @if (p.equipaje.length > 0) {
+                <ul class="mt-3 text-sm space-y-1.5">
+                  @for (e of p.equipaje; track e.id) {
+                    <li class="flex justify-between text-slate-700">
+                      <span>
+                        {{ e.equipaje.tamano }}
+                        <span class="text-slate-400">x{{ e.cantidad }}</span>
+                      </span>
+                      <span class="font-medium">S/ {{ e.subtotal }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="bg-slate-50 border-t border-slate-100 p-5 flex items-center justify-between">
+        <p class="text-slate-600">Total a pagar</p>
+        <p class="text-3xl font-bold text-brand-700">S/ {{ b.total | number:'1.2-2' }}</p>
+      </div>
+    </div>
+
+    <!-- COMO BUSCAR ESTA RESERVA DESPUES -->
+    <div class="card mt-4 p-5 border-l-4 border-l-brand-500">
+      <div class="flex items-start gap-3">
+        <div class="h-8 w-8 rounded-lg bg-brand-50 text-brand-600 grid place-items-center flex-shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+        </div>
+        <div class="flex-1 text-sm text-slate-700">
+          <p class="font-semibold text-slate-900 mb-1">Como encontrar esta reserva mas tarde</p>
+          <p class="text-slate-600 mb-3">
+            Ve a <span class="font-semibold">Buscar reserva</span> e ingresa cualquiera de
+            estos documentos junto al numero de vuelo:
+          </p>
+          <div class="bg-slate-50 rounded-lg p-3 space-y-1.5 text-xs font-mono">
+            @for (p of b.pasajeros; track p.id) {
+              <div class="flex justify-between gap-3">
+                <span class="text-slate-500">{{ p.nombre }}</span>
+                <span>
+                  <span class="text-slate-400">doc</span>
+                  <span class="font-semibold text-slate-900">{{ p.documento }}</span>
+                  <span class="text-slate-400 mx-1">+</span>
+                  <span class="text-slate-400">vuelo</span>
+                  <span class="font-semibold text-slate-900">{{ b.vuelo.numero }}</span>
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-center gap-2 mt-6">
+      <button class="btn-secondary" routerLink="/mis-reservas">
+        Ver todas mis reservas
+      </button>
+      <button class="btn-primary" (click)="nuevaReserva()">
+        Hacer otra reserva
+      </button>
+    </div>
+  </div>
+}

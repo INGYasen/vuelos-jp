@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: vuelos_api
+  datasource:
+    url: jdbc:postgresql://localhost:5433/vuelos_db
+    username: postgres
+    password: 123456
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    time-zone: UTC
+
+server:
+  port: 8081
+  error:
+    include-message: always

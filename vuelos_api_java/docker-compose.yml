@@ -1,0 +1,22 @@
+services:
+
+  db:
+    image: postgres:16
+    container_name: vuelos_db
+    environment:
+      POSTGRES_PASSWORD: 123456
+      POSTGRES_DB: vuelos_db
+      POSTGRES_USER: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - vuelos_pgdata:/var/lib/postgresql/data
+
+  adminer:
+    image: adminer
+    container_name: vuelos_adminer
+    ports:
+      - 8091:8080
+
+volumes:
+  vuelos_pgdata:

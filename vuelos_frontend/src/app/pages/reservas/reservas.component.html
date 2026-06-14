@@ -1,0 +1,145 @@
+<div class="flex items-end justify-between mb-4 gap-3 flex-wrap">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Mis reservas</h1>
+    <p class="text-sm text-slate-500 mt-0.5">
+      Listado de todas las reservas registradas en el sistema.
+      @if (!cargando()) {
+        <span class="font-medium text-slate-700">({{ reservas().length }} en total)</span>
+      }
+    </p>
+  </div>
+  <button class="btn-secondary text-xs" (click)="cargar()" [disabled]="cargando()">
+    Recargar
+  </button>
+</div>
+
+<div class="card p-4 mb-4">
+  <form [formGroup]="filtroForm">
+    <div class="relative">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input
+        type="text"
+        class="input pl-9"
+        placeholder="Filtrar por numero de vuelo, pasajero, documento, origen, destino o codigo..."
+        formControlName="texto"
+      />
+    </div>
+  </form>
+</div>
+
+@if (cargando()) {
+  <app-spinner label="Cargando reservas..." />
+} @else if (reservas().length === 0) {
+  <div class="card p-12 text-center text-slate-500">
+    <p class="text-base font-medium text-slate-700 mb-1">Aun no hay reservas</p>
+    <p class="text-sm">Cuando hagas tu primera reserva, aparecera aqui.</p>
+  </div>
+} @else if (filtradas().length === 0) {
+  <div class="card p-10 text-center text-slate-500">
+    <p>No hay reservas que coincidan con <span class="font-medium">"{{ filtroForm.value.texto }}"</span>.</p>
+  </div>
+} @else {
+  <div class="space-y-3">
+    @for (r of filtradas(); track r.id) {
+      <div class="card overflow-hidden hover:shadow-soft transition">
+        <button
+          type="button"
+          class="w-full p-4 flex items-start gap-4 text-left"
+          (click)="toggle(r.id)"
+        >
+          <div class="flex-shrink-0 w-14 h-14 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 grid place-items-center text-white">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-7 w-7 -rotate-12">
+              <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+            </svg>
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-mono text-base font-bold text-slate-900">{{ r.vuelo.numero }}</span>
+              <span class="text-slate-300">·</span>
+              <span class="text-sm text-slate-700">{{ r.vuelo.origen }} <span class="text-slate-300">→</span> {{ r.vuelo.destino }}</span>
+
+              @switch (estado(r.vuelo.fecha_salida)) {
+                @case ('pasado') {
+                  <span class="badge bg-slate-100 text-slate-500">Ya volo</span>
+                }
+                @case ('hoy') {
+                  <span class="badge bg-rose-100 text-rose-700">Hoy!</span>
+                }
+                @case ('urgente') {
+                  <span class="badge bg-amber-100 text-amber-700">En {{ diasHasta(r.vuelo.fecha_salida) }} d.</span>
+                }
+                @default {
+                  <span class="badge bg-emerald-100 text-emerald-700">En {{ diasHasta(r.vuelo.fecha_salida) }} d.</span>
+                }
+              }
+            </div>
+
+            <p class="text-xs text-slate-500 mt-1">
+              Codigo <span class="font-mono font-semibold text-slate-700">#{{ r.id }}</span>
+              <span class="mx-1.5 text-slate-300">·</span>
+              {{ r.pasajeros.length }} pasajero(s)
+              <span class="mx-1.5 text-slate-300">·</span>
+              Salida {{ r.vuelo.fecha_salida | date:'medium' }}
+              <span class="mx-1.5 text-slate-300">·</span>
+              Reservada {{ r.creado | date:'short' }}
+            </p>
+          </div>
+
+          <div class="text-right flex-shrink-0">
+            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Total</p>
+            <p class="text-xl font-bold text-brand-700">S/ {{ r.total | number:'1.2-2' }}</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">
+              {{ expandida() === r.id ? 'Ocultar' : 'Ver detalle' }}
+            </p>
+          </div>
+        </button>
+
+        @if (expandida() === r.id) {
+          <div class="px-4 pb-4 border-t border-slate-100">
+            <div class="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4 text-xs">
+              <div class="bg-slate-50 rounded-lg p-3">
+                <p class="text-slate-400 uppercase tracking-wider font-semibold mb-1">Salida</p>
+                <p class="text-slate-900 font-medium">{{ r.vuelo.fecha_salida | date:'medium' }}</p>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-3">
+                <p class="text-slate-400 uppercase tracking-wider font-semibold mb-1">Llegada</p>
+                <p class="text-slate-900 font-medium">{{ r.vuelo.fecha_llegada | date:'medium' }}</p>
+              </div>
+            </div>
+
+            <h4 class="text-xs uppercase tracking-wider text-slate-500 font-semibold mb-2">
+              Pasajeros y equipaje
+            </h4>
+            <div class="space-y-2">
+              @for (p of r.pasajeros; track p.id) {
+                <div class="border border-slate-100 rounded-lg p-3">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <p class="font-semibold text-slate-900">{{ p.nombre }}</p>
+                      <p class="text-xs text-slate-500 font-mono">Doc: {{ p.documento }}</p>
+                    </div>
+                    <span class="badge-violet">{{ p.equipaje.length }} equipaje(s)</span>
+                  </div>
+                  @if (p.equipaje.length > 0) {
+                    <ul class="mt-2 text-sm space-y-1 pl-2 border-l-2 border-slate-100">
+                      @for (e of p.equipaje; track e.id) {
+                        <li class="flex justify-between text-slate-700">
+                          <span>{{ e.equipaje.tamano }} <span class="text-slate-400">x{{ e.cantidad }}</span></span>
+                          <span class="font-medium">S/ {{ e.subtotal | number:'1.2-2' }}</span>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+}
